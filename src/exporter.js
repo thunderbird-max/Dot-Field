@@ -167,24 +167,32 @@ export function generateStandaloneHtml({ sourceType, sourceValue, config, theme 
         return s;
       }
 
-      const program = gl.createProgram();
-      gl.attachShader(program, compile(gl.VERTEX_SHADER, VS));
-      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(program);
+      let program = null;
+      let buffer = null;
+      let locs = null;
 
-      const buffer = gl.createBuffer();
-      const locs = {
-        position: gl.getAttribLocation(program, 'a_position'),
-        alpha: gl.getAttribLocation(program, 'a_alpha'),
-        sizeScale: gl.getAttribLocation(program, 'a_sizeScale'),
-        resolution: gl.getUniformLocation(program, 'u_resolution'),
-        dpr: gl.getUniformLocation(program, 'u_dpr'),
-        dotSize: gl.getUniformLocation(program, 'u_dotSize'),
-        color: gl.getUniformLocation(program, 'u_color')
-      };
+      function initGL() {
+        program = gl.createProgram();
+        gl.attachShader(program, compile(gl.VERTEX_SHADER, VS));
+        gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FS));
+        gl.linkProgram(program);
 
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        buffer = gl.createBuffer();
+        locs = {
+          position: gl.getAttribLocation(program, 'a_position'),
+          alpha: gl.getAttribLocation(program, 'a_alpha'),
+          sizeScale: gl.getAttribLocation(program, 'a_sizeScale'),
+          resolution: gl.getUniformLocation(program, 'u_resolution'),
+          dpr: gl.getUniformLocation(program, 'u_dpr'),
+          dotSize: gl.getUniformLocation(program, 'u_dotSize'),
+          color: gl.getUniformLocation(program, 'u_color')
+        };
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
+
+      initGL();
 
       let width = 0;
       let height = 0;
@@ -342,7 +350,29 @@ export function generateStandaloneHtml({ sourceType, sourceValue, config, theme 
         triggerBurst(e.clientX - rect.left, e.clientY - rect.top);
       });
 
+      canvas.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault();
+      });
+
+      canvas.addEventListener('webglcontextrestored', function () {
+        initGL();
+        resize();
+      });
+
       window.addEventListener('resize', resize);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const resizeObserver = new ResizeObserver(function (entries) {
+          for (let i = 0; i < entries.length; i++) {
+            const w = entries[i].contentRect.width;
+            const h = entries[i].contentRect.height;
+            if (w > 0 && h > 0 && (Math.abs(w - width) > 0.5 || Math.abs(h - height) > 0.5)) {
+              resize();
+            }
+          }
+        });
+        resizeObserver.observe(canvas);
+      }
 
       function step() {
         if (dotCount === 0) return;
@@ -393,6 +423,12 @@ export function generateStandaloneHtml({ sourceType, sourceValue, config, theme 
       }
 
       function render() {
+        if (!gl || gl.isContextLost()) return;
+        const cw = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        if (cw > 0 && ch > 0 && (Math.round(width) !== cw || Math.round(height) !== ch)) {
+          resize();
+        }
         gl.clearColor(palette.canvas[0], palette.canvas[1], palette.canvas[2], 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         if (dotCount === 0) return;

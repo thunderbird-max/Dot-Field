@@ -168,10 +168,35 @@ export class DotField {
 
     this._onResize = () => this.resize();
 
+    this._onContextLost = (e) => {
+      e.preventDefault();
+    };
+
+    this._onContextRestored = () => {
+      if (this._destroyed) return;
+      this._initGL();
+      this.resize();
+    };
+
     this.canvas.addEventListener('pointermove', this._onPointerMove);
     this.canvas.addEventListener('pointerleave', this._onPointerLeave);
     this.canvas.addEventListener('click', this._onClick);
+    this.canvas.addEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
     window.addEventListener('resize', this._onResize);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this._resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = entry.contentRect.width;
+          const h = entry.contentRect.height;
+          if (w > 0 && h > 0 && (Math.abs(w - this.width) > 0.5 || Math.abs(h - this.height) > 0.5)) {
+            this.resize();
+          }
+        }
+      });
+      this._resizeObserver.observe(this.canvas);
+    }
   }
 
   _getCenter() {
@@ -439,6 +464,14 @@ export class DotField {
 
   _render() {
     const gl = this.gl;
+    if (!gl || gl.isContextLost()) return;
+
+    const cw = this.canvas.clientWidth;
+    const ch = this.canvas.clientHeight;
+    if (cw > 0 && ch > 0 && (Math.round(this.width) !== cw || Math.round(this.height) !== ch)) {
+      this.resize();
+    }
+
     const palette = THEME_TOKENS[this.theme] || THEME_TOKENS.dark;
 
     gl.clearColor(palette.canvas[0], palette.canvas[1], palette.canvas[2], 1.0);
@@ -499,7 +532,14 @@ export class DotField {
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
     this.canvas.removeEventListener('click', this._onClick);
+    this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
     window.removeEventListener('resize', this._onResize);
+
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
 
     if (this.gl) {
       if (this._buffer) this.gl.deleteBuffer(this._buffer);
