@@ -1,5 +1,7 @@
 # dot-field
 
+**Live Playground:** [dot-field.pages.dev](https://dot-field.pages.dev) · **Source:** [github.com/thunderbird-max/Dot-Field](https://github.com/thunderbird-max/Dot-Field)
+
 Interactive monochrome WebGL1 particle playground and zero-dependency ES module for converting images, SVGs, and typography into responsive dot-burst fields.
 
 ## Features
