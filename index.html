@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>dot-field — WebGL Particle Playground</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,6 +101,7 @@
             <span id="active-file-size" class="file-pill-size"></span>
           </span>
         </label>
+        <span id="upload-error" class="upload-error" role="alert" hidden></span>
       </div>
 
       <div id="source-panel-text" class="source-panel" role="tabpanel" aria-labelledby="source-tab-text" hidden>
@@ -171,6 +172,7 @@
           </span>
           <input id="ctrl-damping" class="dot-slider" type="range" min="0.60" max="0.96" value="0.86" step="0.01">
         </label>
+        <span id="upload-error" class="upload-error" role="alert" hidden></span>
       </div>
 
       <div class="dock-divider" aria-hidden="true"></div>

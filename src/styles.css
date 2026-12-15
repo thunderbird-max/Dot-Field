@@ -12,7 +12,7 @@
   --text-primary: #E8E8EC;
   --text-on-primary: #050507;
   --text-muted: #9A9AA6;
-  --text-dim: #5D5E62;
+  --text-dim: #7C7D87;
 
   --cta-bg: #E8E8EC;
   --cta-hover: #FFFFFF;
@@ -41,10 +41,10 @@
   --text-primary: #0B0B0F;
   --text-on-primary: #F5F5F7;
   --text-muted: #52525E;
-  --text-dim: #52525E;
+  --text-dim: #686875;
 
   --cta-bg: #0B0B0F;
-  --cta-hover: #52525E;
+  --cta-hover: #22222A;
   --tab-active-bg: #FFFFFF;
 
   --border-hairline: rgba(0, 0, 0, 0.1);
@@ -228,9 +228,24 @@ body {
 .tab-btn:focus-visible,
 .preset-btn:focus-visible,
 .font-btn:focus-visible,
-.contribute-link:focus-visible {
-  outline: 1px solid var(--text-primary);
+.contribute-link:focus-visible,
+.text-input:focus-visible,
+.dropzone:has(:focus-visible) {
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
+}
+
+.dot-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.upload-error {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
 }
 
 [data-theme="dark"] .icon-sun {
@@ -773,7 +788,25 @@ body {
 
 @media (max-width: 767px) {
   .top-bar {
-    padding: var(--space-sm) var(--space-md);
+    padding: 6px 10px;
+  }
+
+  .top-bar-actions {
+    gap: 4px;
+  }
+
+  .primary-pill {
+    padding: 6px 10px;
+  }
+
+  .icon-btn {
+    position: relative;
+  }
+
+  .icon-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
   }
 
   .version-badge {
@@ -785,14 +818,39 @@ body {
   }
 
   .control-dock {
-    display: none;
     top: auto;
+    right: var(--space-lg);
     bottom: var(--space-lg);
+    width: auto;
+    max-width: none;
     max-height: calc(100vh - 96px);
+    opacity: 0;
+    transform: translateY(12px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--ease-enter), transform var(--ease-enter), visibility var(--ease-enter);
   }
 
   .control-dock.is-open {
-    display: flex;
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .dot-slider {
+    padding: 12px 0;
+    background-clip: content-box;
+  }
+
+  .dot-slider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dot-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
   }
 }
 

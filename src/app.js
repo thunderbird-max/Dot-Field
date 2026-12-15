@@ -61,7 +61,27 @@ mobileDockToggle.addEventListener('click', () => {
 });
 
 // Source tabs
+function wireTablistKeyboard(tabs) {
+  const list = Array.from(tabs);
+  list.forEach((tab, index) => {
+    tab.addEventListener('keydown', (e) => {
+      let nextIndex = -1;
+      if (e.key === 'ArrowRight') nextIndex = (index + 1) % list.length;
+      else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + list.length) % list.length;
+      else if (e.key === 'Home') nextIndex = 0;
+      else if (e.key === 'End') nextIndex = list.length - 1;
+      if (nextIndex === -1) return;
+
+      e.preventDefault();
+      const nextTab = list[nextIndex];
+      nextTab.focus();
+      nextTab.click();
+    });
+  });
+}
+
 const sourceTabs = document.querySelectorAll('[data-source-tab]');
+wireTablistKeyboard(sourceTabs);
 const sourcePanels = {
   image: document.getElementById('source-panel-image'),
   text: document.getElementById('source-panel-text'),
@@ -102,6 +122,7 @@ const fileInput = document.getElementById('file-input');
 const activeFilePill = document.getElementById('active-file-pill');
 const activeFileName = document.getElementById('active-file-name');
 const activeFileSize = document.getElementById('active-file-size');
+const uploadError = document.getElementById('upload-error');
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -122,18 +143,26 @@ function compressFileToDataUri(file) {
 
 async function handleImageFile(file) {
   if (!file) return;
-  const dataUri = await compressFileToDataUri(file);
-  state.sourceType = 'image';
-  state.sourceValue = dataUri;
-  state.fileName = file.name;
-  state.fileSize = formatBytes(file.size);
+  uploadError.hidden = true;
+  uploadError.textContent = '';
 
-  activeFileName.textContent = state.fileName;
-  activeFileSize.textContent = state.fileSize;
-  activeFilePill.hidden = false;
+  try {
+    const dataUri = await compressFileToDataUri(file);
+    state.sourceType = 'image';
+    state.sourceValue = dataUri;
+    state.fileName = file.name;
+    state.fileSize = formatBytes(file.size);
 
-  await engine.setImage(dataUri);
-  engine.triggerBurst(state.config.burstForce);
+    activeFileName.textContent = state.fileName;
+    activeFileSize.textContent = state.fileSize;
+    activeFilePill.hidden = false;
+
+    await engine.setImage(dataUri);
+    engine.triggerBurst(state.config.burstForce);
+  } catch {
+    uploadError.textContent = 'Could not read that image. Try a PNG, JPG, or SVG.';
+    uploadError.hidden = false;
+  }
 }
 
 fileInput.addEventListener('change', () => {
@@ -278,6 +307,7 @@ setInterval(updateTelemetry, 500);
 
 // Export Modal state & tabs
 const exportBackdrop = document.getElementById('export-modal-backdrop');
+const exportModal = document.getElementById('export-modal');
 const btnOpenExport = document.getElementById('btn-open-export');
 const btnCloseExport = document.getElementById('btn-close-export');
 const exportTabs = document.querySelectorAll('[data-export-tab]');
@@ -315,11 +345,13 @@ function openExportModal() {
   state.modalOpen = true;
   renderExportPreview();
   exportBackdrop.hidden = false;
+  btnCloseExport.focus();
 }
 
 function closeExportModal() {
   state.modalOpen = false;
   exportBackdrop.hidden = true;
+  btnOpenExport.focus();
 }
 
 btnOpenExport.addEventListener('click', openExportModal);
@@ -328,8 +360,29 @@ exportBackdrop.addEventListener('click', (e) => {
   if (e.target === exportBackdrop) closeExportModal();
 });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.modalOpen) closeExportModal();
+  if (!state.modalOpen) return;
+  if (e.key === 'Escape') {
+    closeExportModal();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const focusables = Array.from(
+      exportModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 });
+
+wireTablistKeyboard(exportTabs);
 
 exportTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
@@ -357,6 +410,11 @@ btnCopyCode.addEventListener('click', async () => {
     }, 1500);
   } catch {
     btnCopyCode.textContent = 'Copy Failed';
+    if (copyResetTimer) clearTimeout(copyResetTimer);
+    copyResetTimer = setTimeout(() => {
+      btnCopyCode.textContent = 'Copy Code';
+      copyResetTimer = null;
+    }, 1500);
   }
 });
 
