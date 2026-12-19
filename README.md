@@ -64,6 +64,8 @@ Interactive monochrome WebGL1 particle playground and zero-dependency ES module 
 
 To contribute a preset, open a PR adding one `{ id, name, author, svg }` entry to `COMMUNITY_PRESETS` in [src/presets.js](src/presets.js). Keep SVGs white/silver monochrome on a transparent `256x256` `viewBox` so shapes remain legible across contrast thresholds.
 
+Built by [Amogh Bhise](https://amoghbhise.is-a.dev) (Thunderbird).
+
 ## License
 
 MIT
